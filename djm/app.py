@@ -105,11 +105,12 @@ class DJMApp(App):
         mode="lab" if self.mode.text.endswith("LAB LOKAL") else "public"
         self.scan_btn.disabled=True; self.scan_btn.text="MEMERIKSA..."
         self.status.text="AUDIT BERJALAN"
-        threading.Thread(target=self._scan_worker,args=(target,mode),daemon=True).start()
+        threading.Thread(target=self._scan_worker,args=(target,mode,note),daemon=True).start()
 
-    def _scan_worker(self,target,mode):
+    def _scan_worker(self,target,mode,note):
         try:
             report=run_scan(target,mode=mode)
+            report["authorization_note"]=note
             scan_id=save_scan(report)
             Clock.schedule_once(lambda dt:self._scan_done(scan_id,report),0)
         except Exception as exc:
