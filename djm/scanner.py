@@ -1,7 +1,7 @@
 """Pemeriksaan audit non-destruktif. Tidak melakukan eksploitasi."""
 import re, socket, ssl
 from datetime import datetime, timezone
-from urllib.request import Request, urlopen
+from urllib.request import Request, build_opener, HTTPRedirectHandler
 from urllib.error import HTTPError
 from .scope import normalize_target, resolve_public_target, validate_lab_target
 
@@ -19,12 +19,19 @@ HEADER_GUIDANCE = {
 def utcnow(): return datetime.now(timezone.utc).isoformat()
 def add(findings,severity,title,detail,category="Konfigurasi"):
     findings.append({"severity":severity,"title":title,"detail":detail,"category":category})
+class _NoRedirect(HTTPRedirectHandler):
+    """Jangan ikuti redirect: setiap hop wajib ditinjau dan divalidasi ulang."""
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
 def fetch(url, method="GET", timeout=6, limit=16000):
     req=Request(url,method=method,headers={"User-Agent":"DJM-Tools/3.0 Authorized-Audit","Accept":"*/*"})
+    opener=build_opener(_NoRedirect)
     try:
-        with urlopen(req,timeout=timeout) as r:
+        with opener.open(req,timeout=timeout) as r:
             return {"status":r.status,"headers":dict(r.headers.items()),"body":r.read(limit).decode("utf-8","replace"),"url":r.geturl()}
     except HTTPError as e:
+        # HTTP 3xx dikembalikan sebagai metadata; lokasi redirect tidak pernah diminta.
         return {"status":e.code,"headers":dict(e.headers.items()),"body":e.read(limit).decode("utf-8","replace"),"url":e.geturl()}
 def check_dns(host):
     out={}
