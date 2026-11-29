@@ -16,6 +16,7 @@ from kivy.core.window import Window
 
 from .scanner import run_scan
 from .database import save_scan, recent_scans, projects, create_project
+from .proxy import ScopedProxy
 
 BG = (0.035, 0.055, 0.09, 1)
 PANEL = (0.07, 0.10, 0.15, 1)
@@ -29,6 +30,7 @@ class DJMApp(App):
     def build(self):
         Window.clearcolor = BG
         self.root_box = BoxLayout(orientation="vertical", padding=dp(14), spacing=dp(10))
+        self.proxy_service = None
         header = BoxLayout(size_hint_y=None, height=dp(62), spacing=dp(8))
         brand = BoxLayout(orientation="vertical", spacing=dp(1))
         brand.add_widget(Label(text="[b]DJM-TOOLS[/b]", markup=True, color=ACCENT, halign="left", valign="middle", font_size="22sp"))
@@ -55,7 +57,7 @@ class DJMApp(App):
         self.root_box.add_widget(self.authorization)
 
         nav = BoxLayout(size_hint_y=None, height=dp(42), spacing=dp(6))
-        for label, callback in [("DASHBOARD", self.show_dashboard), ("RIWAYAT", self.show_history), ("PROYEK", self.show_projects)]:
+        for label, callback in [("DASHBOARD", self.show_dashboard), ("RIWAYAT", self.show_history), ("PROYEK", self.show_projects), ("PROXY", self.show_proxy)]:
             b=Button(text=label, background_normal="", background_color=PANEL, color=TEXT, font_size="11sp")
             b.bind(on_release=callback); nav.add_widget(b)
         self.root_box.add_widget(nav)
@@ -130,6 +132,40 @@ class DJMApp(App):
         self.scan_btn.disabled=False; self.scan_btn.text="MULAI AUDIT"; self.status.text="AUDIT GAGAL"
         self.popup("Pemindaian gagal",message)
 
+    def show_proxy(self, *_):
+        self.clear_content()
+        self.add_text("[b]SCOPED INTERCEPTING PROXY[/b]", ACCENT, dp(34), "18sp")
+        self.card("CARA KERJA", "Proxy lokal untuk trafik yang diotorisasi. HTTP request dicatat; HTTPS CONNECT hanya tunnel terenkripsi dan tidak didekripsi.")
+        self.card("BATAS KEAMANAN", "Hanya hostname allowlist, IP publik, dan port yang diizinkan. Listener hanya 127.0.0.1; jangan diekspos ke internet.")
+        hosts = TextInput(hint_text="Allowlist hostname, pisahkan koma", multiline=False,
+                          size_hint_y=None, height=dp(44), background_color=PANEL,
+                          foreground_color=TEXT, hint_text_color=MUTED)
+        port = TextInput(text="8080", hint_text="Port proxy", multiline=False,
+                         size_hint_y=None, height=dp(44), input_filter="int",
+                         background_color=PANEL, foreground_color=TEXT)
+        self.content.add_widget(hosts); self.content.add_widget(port)
+        status = self.add_text("Status: " + ("AKTIF" if self.proxy_service else "BERHENTI"), ACCENT)
+        btn = Button(text="HENTIKAN PROXY" if self.proxy_service else "MULAI PROXY",
+                     size_hint_y=None, height=dp(46), background_normal="",
+                     background_color=ACCENT, color=BG)
+        def toggle(*_):
+            try:
+                if self.proxy_service:
+                    self.proxy_service.stop()
+                    self.proxy_service = None
+                    btn.text = "MULAI PROXY"; status.text = "Status: BERHENTI"
+                else:
+                    self.proxy_service = ScopedProxy(hosts.text.split(","), int(port.text or "8080"))
+                    self.proxy_service.start()
+                    btn.text = "HENTIKAN PROXY"; status.text = f"Status: AKTIF di 127.0.0.1:{self.proxy_service.port}"
+                    self.card("ALLOWLIST AKTIF", ", ".join(sorted(self.proxy_service.allowed_hosts)))
+            except Exception as exc:
+                self.proxy_service = None
+                self.popup("Proxy gagal", str(exc))
+        btn.bind(on_release=toggle); self.content.add_widget(btn)
+        self.card("KONFIGURASI PERANGKAT", "Atur proxy HTTP browser/perangkat ke 127.0.0.1 dan port yang dipilih. Browser yang berjalan di perangkat sama dapat memakai listener ini.")
+        self.card("HTTPS", "Koneksi CONNECT tetap terenkripsi. Untuk melihat isi HTTPS diperlukan konfigurasi CA/intersepsi khusus; fitur itu tidak dipasang otomatis oleh DJM-Tools.")
+
     def show_history(self,*_):
         self.clear_content(); self.add_text("[b]RIWAYAT PEMINDAIAN[/b]",ACCENT,dp(34),"18sp")
         rows=recent_scans(100)
@@ -152,6 +188,11 @@ class DJMApp(App):
                 self.show_projects()
             except Exception as exc: self.popup("Gagal menyimpan",str(exc))
         btn.bind(on_release=save); self.content.add_widget(btn)
+
+    def on_stop(self):
+        if self.proxy_service:
+            self.proxy_service.stop()
+            self.proxy_service = None
 
     def popup(self,title,message):
         box=BoxLayout(orientation="vertical",padding=dp(12),spacing=dp(10))
