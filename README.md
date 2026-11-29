@@ -47,6 +47,24 @@ python3 -m djm scan http://127.0.0.1:8766 --lab --izin "Lab lokal milik sendiri"
 ```
 Lab hanya bind ke loopback. Fixture sengaja menampilkan konfigurasi header lemah dan form kata sandi GET untuk latihan pemeriksaan pasif. Jangan publikasikan lab ke internet.
 
+## Scoped Intercepting Proxy (HTTP + HTTPS CONNECT)
+
+Proxy lokal tersedia untuk inspeksi trafik yang diotorisasi. Proxy hanya bind ke
+127.0.0.1, menolak hostname di luar allowlist, menolak IP privat/nonpublik, dan
+membatasi port tujuan. HTTP request/response metadata dicatat dalam memori.
+HTTPS CONNECT diteruskan sebagai tunnel terenkripsi; isi TLS tidak didekripsi
+dan tidak ada CA root yang dipasang otomatis.
+
+Jalankan:
+```bash
+python -m djm proxy --allow domain-milikmu.id,api.domain-milikmu.id --port 8080
+```
+Atur proxy HTTP perangkat/browser ke `127.0.0.1:8080`. Hanya host yang
+didaftarkan pada `--allow` yang dapat dilewati. Untuk HTTPS, proxy hanya
+mencatat hostname dan koneksi CONNECT; gunakan fitur inspeksi TLS di browser
+atau alat lokal yang memang dikonfigurasi dan diotorisasi. Proxy berhenti dengan
+Ctrl+C. Jangan bind proxy ke alamat publik.
+
 ## Modul audit
 - DNS A/AAAA dan enumerasi subdomain dari daftar kecil.
 - HTTP security headers, cookie flags, dan server banner.
