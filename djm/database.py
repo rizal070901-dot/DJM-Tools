@@ -1,13 +1,29 @@
+"""Penyimpanan SQLite lintas platform."""
+import os
 import sqlite3
 from pathlib import Path
 from datetime import datetime, timezone
 
-ROOT = Path(__file__).resolve().parents[1]
-DB_PATH = ROOT / "data" / "djm-tools.sqlite3"
+def _data_dir():
+    configured = os.environ.get("DJM_DATA_DIR")
+    if configured:
+        return Path(configured).expanduser()
+    if os.environ.get("ANDROID_ARGUMENT"):
+        try:
+            from kivy.app import App
+            app = App.get_running_app()
+            if app:
+                return Path(app.user_data_dir)
+        except Exception:
+            pass
+    base = Path(os.environ.get("XDG_DATA_HOME", Path.home() / ".local" / "share"))
+    return base / "djm-tools"
+
+DB_PATH = _data_dir() / "djm-tools.sqlite3"
 
 def connect():
     DB_PATH.parent.mkdir(parents=True, exist_ok=True)
-    con = sqlite3.connect(DB_PATH)
+    con = sqlite3.connect(str(DB_PATH))
     con.row_factory = sqlite3.Row
     con.execute("""CREATE TABLE IF NOT EXISTS scans (
         id INTEGER PRIMARY KEY AUTOINCREMENT, target TEXT NOT NULL, mode TEXT NOT NULL,
