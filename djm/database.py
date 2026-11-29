@@ -22,6 +22,10 @@ def _data_dir():
 DB_PATH = _data_dir() / "djm-tools.sqlite3"
 
 def connect():
+    global DB_PATH
+    # Resolusi ulang saat runtime: pada Android, App.user_data_dir baru
+    # tersedia setelah instance Kivy berjalan.
+    DB_PATH = _data_dir() / "djm-tools.sqlite3"
     DB_PATH.parent.mkdir(parents=True, exist_ok=True)
     con = sqlite3.connect(str(DB_PATH))
     con.row_factory = sqlite3.Row
