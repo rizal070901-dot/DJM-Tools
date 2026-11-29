@@ -113,7 +113,7 @@ class DJMApp(App):
             scan_id=save_scan(report)
             Clock.schedule_once(lambda dt:self._scan_done(scan_id,report),0)
         except Exception as exc:
-            Clock.schedule_once(lambda dt:self._scan_error(str(exc)),0)
+            Clock.schedule_once(lambda dt, error=str(exc):self._scan_error(error),0)
 
     def _scan_done(self,scan_id,report):
         self.scan_btn.disabled=False; self.scan_btn.text="MULAI AUDIT"; self.status.text="AUDIT SELESAI"
