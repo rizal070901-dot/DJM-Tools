@@ -68,3 +68,51 @@ Lab hanya bind ke loopback. Fixture sengaja menampilkan konfigurasi header lemah
 
 ## Data
 Database lokal: `data/djm-tools.sqlite3`. Laporan dapat diekspor dari dashboard sebagai JSON.
+
+## Aplikasi mandiri Android dan Linux (v4.0)
+
+Repositori ini juga menyediakan antarmuka aplikasi Kivy adaptif untuk Android dan Linux. Mesin audit dan SQLite tetap menggunakan modul inti DJM-Tools.
+
+### Android APK melalui GitHub Actions
+1. Buka tab **Actions** pada repositori.
+2. Pilih workflow **Build DJM-Tools Apps**.
+3. Tekan **Run workflow** pada branch `main`.
+4. Setelah selesai, buka hasil workflow dan unduh artifact **DJM-Tools-Android-APK**.
+5. Pasang APK hasil build pada perangkat Android. Izinkan pemasangan dari sumber yang Anda percayai bila diminta.
+
+### Linux Desktop
+Pada Linux dengan Python 3.9+:
+```bash
+sudo apt update
+sudo apt install -y python3 python3-venv python3-pip git
+git clone https://github.com/rizal070901-dot/DJM-Tools.git
+cd DJM-Tools
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements-app.txt
+python run_desktop.py
+```
+
+Untuk paket Linux mandiri yang dapat dibangun:
+```bash
+pip install pyinstaller
+pyinstaller --noconfirm --clean --windowed --name DJM-Tools run_desktop.py
+``
+Hasil berada di `dist/DJM-Tools/`.
+
+### Build APK dari Linux (opsional)
+Buildozer membutuhkan toolchain Android dan ruang disk yang cukup. Jalankan dari root repositori:
+```bash
+pip install --upgrade pip setuptools wheel
+pip install cython==0.29.36 buildozer
+buildozer -v android debug
+``
+APK akan dibuat di direktori `bin/`. Build pertama mengunduh Android SDK/NDK dan dapat memerlukan waktu lama.
+
+### Data aplikasi
+- Android: direktori privat aplikasi yang disediakan sistem.
+- Linux: `~/.local/share/djm-tools/` (atau `$XDG_DATA_HOME/djm-tools/`).
+- Opsional: atur variabel `DJM_DATA_DIR` untuk memilih direktori data sendiri.
+
+### Mode hybrid
+Antarmuka, proyek, riwayat, dan database berjalan lokal. Audit terhadap target publik memerlukan koneksi jaringan. Lab bawaan hanya untuk localhost. Aplikasi tidak memerlukan API key cloud.
