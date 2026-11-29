@@ -1,13 +1,70 @@
-# DJM-Tools
+# DJM-Tools v3.0 Ultimate
 
-Framework audit keamanan web untuk Termux dan Linux. Gunakan hanya pada sistem milik sendiri atau dengan izin tertulis.
+Framework audit keamanan website berizin dengan dashboard dark, CLI, SQLite, dan laboratorium lokal. Mendukung Termux Android dan Linux. Menggunakan Python standard library saja.
 
-## Jalankan
+## Persyaratan
+- Python 3.9+
+- Termux atau Linux
+- Tidak perlu memasang paket Python eksternal.
 
+## Instalasi Termux
 ```bash
+pkg update && pkg upgrade -y
+pkg install python git -y
+git clone https://github.com/rizal070901-dot/DJM-Tools.git
+cd DJM-Tools
+python run.py
+```
+Buka browser: http://127.0.0.1:8787
+
+## Instalasi Linux
+```bash
+sudo apt update
+sudo apt install -y python3 git
+git clone https://github.com/rizal070901-dot/DJM-Tools.git
+cd DJM-Tools
 python3 run.py
 ```
 
-Dashboard: http://127.0.0.1:8787
+## CLI
+```bash
+python3 -m djm --help
+python3 -m djm scan https://domain-milikmu.id --izin "Surat izin pemilik #123"
+python3 -m djm history
+python3 -m djm show 1
+python3 -m djm project-add "Website utama" https://domain-milikmu.id --izin "Izin tertulis #123"
+python3 -m djm projects
+```
 
-Lihat dokumentasi dan batasan keselamatan sebelum pemindaian.
+## Laboratorium lokal
+Terminal pertama:
+```bash
+python3 -m djm lab --port 8766
+```
+Terminal kedua:
+```bash
+python3 -m djm scan http://127.0.0.1:8766 --lab --izin "Lab lokal milik sendiri"
+```
+Lab hanya bind ke loopback. Fixture sengaja menampilkan konfigurasi header lemah dan form kata sandi GET untuk latihan pemeriksaan pasif. Jangan publikasikan lab ke internet.
+
+## Modul audit
+- DNS A/AAAA dan enumerasi subdomain dari daftar kecil.
+- HTTP security headers, cookie flags, dan server banner.
+- TLS certificate verification dan cipher/protocol.
+- OPTIONS metadata dan pemeriksaan CORS indikatif.
+- Path publik umum dan indikator file sensitif; isi respons sensitif tidak disimpan.
+- Analisis form HTML pasif; form tidak pernah dikirim.
+- Pola error/debug yang tampak pada halaman utama.
+- Pemeriksaan konektivitas port TCP umum terbatas.
+- Dashboard, CLI, riwayat, proyek, SQLite, dan ekspor JSON.
+
+## Pembatasan keselamatan
+- Gunakan hanya pada aset milik sendiri atau dengan izin tertulis.
+- Target publik harus resolve ke IP global; IP privat/loopback ditolak.
+- Mode `--lab` hanya menerima localhost.
+- Port yang diuji hanya daftar terbatas, dengan timeout.
+- Tidak ada brute force, exploit otomatis, bypass autentikasi, pencurian data/kredensial, persistence, malware, atau evasi.
+- Hasil bukan sertifikasi keamanan; lakukan verifikasi manual dan review profesional.
+
+## Data
+Database lokal: `data/djm-tools.sqlite3`. Laporan dapat diekspor dari dashboard sebagai JSON.
