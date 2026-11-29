@@ -1,7 +1,6 @@
 """Pemeriksaan audit non-destruktif. Tidak melakukan eksploitasi."""
 import re, socket, ssl
 from datetime import datetime, timezone
-from urllib.parse import urlparse
 from urllib.request import Request, urlopen
 from urllib.error import HTTPError
 from .scope import normalize_target, resolve_public_target, validate_lab_target
@@ -9,8 +8,7 @@ from .scope import normalize_target, resolve_public_target, validate_lab_target
 COMMON_PORTS = [21,22,25,53,80,110,143,443,445,3306,3389,5432,5900,6379,8080,8443]
 SUBDOMAINS = ["www","api","dev","staging","test","mail","cdn","static","blog","shop"]
 PATHS = ["/robots.txt","/sitemap.xml","/.well-known/security.txt","/security.txt",
-         "/.git/HEAD","/.env","/backup.zip","/phpinfo.php","/server-status",
-         "/swagger.json","/openapi.json"]
+         "/.git/HEAD","/.env","/backup.zip","/phpinfo.php","/server-status","/swagger.json","/openapi.json"]
 HEADER_GUIDANCE = {
  "strict-transport-security":("medium","HSTS tidak ditemukan","Pertimbangkan HSTS jika seluruh situs siap menggunakan HTTPS."),
  "content-security-policy":("medium","Content-Security-Policy tidak ditemukan","CSP membantu membatasi sumber konten."),
@@ -25,8 +23,7 @@ def fetch(url, method="GET", timeout=6, limit=16000):
     req=Request(url,method=method,headers={"User-Agent":"DJM-Tools/3.0 Authorized-Audit","Accept":"*/*"})
     try:
         with urlopen(req,timeout=timeout) as r:
-            body=r.read(limit).decode("utf-8","replace")
-            return {"status":r.status,"headers":dict(r.headers.items()),"body":body,"url":r.geturl()}
+            return {"status":r.status,"headers":dict(r.headers.items()),"body":r.read(limit).decode("utf-8","replace"),"url":r.geturl()}
     except HTTPError as e:
         return {"status":e.code,"headers":dict(e.headers.items()),"body":e.read(limit).decode("utf-8","replace"),"url":e.geturl()}
 def check_dns(host):
@@ -41,21 +38,20 @@ def scan_tls(host,port):
         with ctx.wrap_socket(raw,server_hostname=host) as s:
             cert=s.getpeercert()
             return {"version":s.version(),"cipher":s.cipher()[0] if s.cipher() else None,
-                    "subject":cert.get("subject"),"issuer":cert.get("issuer"),
-                    "not_after":cert.get("notAfter"),"verified":True}
+                    "subject":cert.get("subject"),"issuer":cert.get("issuer"),"not_after":cert.get("notAfter"),"verified":True}
 def port_check(host,port,timeout=1.0):
     try:
         with socket.create_connection((host,port),timeout=timeout): return True
     except OSError: return False
 def passive_forms(html):
     forms=[]
-    for match in re.finditer(r"<form\\b([^>]*)>(.*?)</form\\s*>",html,re.I|re.S):
+    for match in re.finditer(r"<form\b([^>]*)>(.*?)</form\s*>",html,re.I|re.S):
         attrs,body=match.group(1),match.group(2)
-        action=re.search(r'\\baction\\s*=\\s*["\\']([^"\\']*)',attrs,re.I)
-        method=re.search(r'\\bmethod\\s*=\\s*["\\']?([a-z]+)',attrs,re.I)
+        action=re.search(r'\baction\s*=\s*["\']([^"\']*)',attrs,re.I)
+        method=re.search(r'\bmethod\s*=\s*["\']?([a-z]+)',attrs,re.I)
         forms.append({"action":action.group(1) if action else "",
           "method":(method.group(1).upper() if method else "GET"),
-          "has_password":bool(re.search(r'type\\s*=\\s*["\\']password',body,re.I)),
+          "has_password":bool(re.search(r'type\s*=\s*["\']password',body,re.I)),
           "csrf_marker_detected":bool(re.search(r"csrf|xsrf|authenticity_token",body,re.I))})
     return forms[:25]
 def run_scan(target, mode="public"):
@@ -81,8 +77,7 @@ def run_scan(target, mode="public"):
             except OSError: pass
     report["checks"]["subdomains"]=subs
     try:
-        main=fetch(origin+"/")
-        report["checks"]["http"]={"status":main["status"],"url":main["url"],"headers":main["headers"]}
+        main=fetch(origin+"/"); report["checks"]["http"]={"status":main["status"],"url":main["url"],"headers":main["headers"]}
         h={k.lower():v for k,v in main["headers"].items()}
         for key,(sev,title,detail) in HEADER_GUIDANCE.items():
             if key not in h: add(findings,sev,title,detail,"HTTP")
@@ -103,17 +98,15 @@ def run_scan(target, mode="public"):
                 add(findings,"high","Form kata sandi menggunakan GET","Data sensitif berpotensi masuk URL atau log.","Form")
             if f["method"]=="POST" and not f["csrf_marker_detected"]:
                 add(findings,"info","Token CSRF tidak terdeteksi pada form","Pemeriksaan pola HTML saja; verifikasi mekanisme CSRF secara manual.","Form")
-        for pattern in [r"SQL syntax.*MySQL",r"Traceback \\(most recent call last\\)",r"PHP Warning:",r"Uncaught exception"]:
+        for pattern in [r"SQL syntax.*MySQL",r"Traceback \(most recent call last\)",r"PHP Warning:",r"Uncaught exception"]:
             if re.search(pattern,main["body"],re.I):
                 add(findings,"medium","Indikasi pesan debug/error","Halaman memuat pola pesan error teknis.","Informasi"); break
     except Exception as e:
-        report["checks"]["http"]={"error":str(e)}
-        add(findings,"high","Pemeriksaan HTTP gagal",str(e),"Konektivitas")
+        report["checks"]["http"]={"error":str(e)}; add(findings,"high","Pemeriksaan HTTP gagal",str(e),"Konektivitas")
     if parsed.scheme=="https":
         try: report["checks"]["tls"]=scan_tls(host,parsed.port or 443)
         except Exception as e:
-            report["checks"]["tls"]={"error":str(e)}
-            add(findings,"high","TLS tidak dapat diverifikasi",str(e),"TLS")
+            report["checks"]["tls"]={"error":str(e)}; add(findings,"high","TLS tidak dapat diverifikasi",str(e),"TLS")
     paths=[]
     for path in PATHS:
         try:
@@ -124,16 +117,14 @@ def run_scan(target, mode="public"):
     report["checks"]["public_paths"]=paths
     try:
         opt=fetch(origin+"/","OPTIONS"); cors={k.lower():v for k,v in opt["headers"].items()}
-        report["checks"]["http_options"]={"status":opt["status"],"allow":cors.get("allow"),
-          "allow_origin":cors.get("access-control-allow-origin"),"allow_credentials":cors.get("access-control-allow-credentials")}
+        report["checks"]["http_options"]={"status":opt["status"],"allow":cors.get("allow"),"allow_origin":cors.get("access-control-allow-origin"),"allow_credentials":cors.get("access-control-allow-credentials")}
         if cors.get("access-control-allow-origin")=="*" and cors.get("access-control-allow-credentials","").lower()=="true":
             add(findings,"medium","Konfigurasi CORS perlu ditinjau","Wildcard origin dan credentials memerlukan pemeriksaan konfigurasi lebih lanjut.","CORS")
     except Exception as e: report["checks"]["http_options"]={"error":str(e)}
     ports=[]
     for port in COMMON_PORTS:
         if port_check(ips[0],port): ports.append({"port":port,"open":True})
-    report["checks"]["open_common_ports"]=ports
-    report["finished_at"]=utcnow()
+    report["checks"]["open_common_ports"]=ports; report["finished_at"]=utcnow()
     report["summary"]={"total":len(findings),"high":sum(x["severity"]=="high" for x in findings),
       "medium":sum(x["severity"]=="medium" for x in findings),"low":sum(x["severity"]=="low" for x in findings),
       "info":sum(x["severity"]=="info" for x in findings)}
