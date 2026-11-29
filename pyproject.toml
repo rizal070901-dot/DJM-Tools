@@ -1,0 +1,8 @@
+[project]
+name = "djm-tools"
+version = "3.0.0"
+description = "Framework audit keamanan web berizin dengan dashboard dan CLI"
+requires-python = ">=3.9"
+
+[project.scripts]
+djm = "djm.cli:main"
