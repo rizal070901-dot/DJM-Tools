@@ -10,6 +10,7 @@ from kivy.uix.gridlayout import GridLayout
 from kivy.uix.label import Label
 from kivy.uix.textinput import TextInput
 from kivy.uix.button import Button
+from kivy.uix.spinner import Spinner
 from kivy.uix.scrollview import ScrollView
 from kivy.uix.popup import Popup
 from kivy.core.window import Window
@@ -17,6 +18,7 @@ from kivy.core.window import Window
 from .scanner import run_scan
 from .database import save_scan, recent_scans, projects, create_project
 from .proxy import ScopedProxy
+from .policy import validate_scan_profile
 
 BG = (0.035, 0.055, 0.09, 1)
 PANEL = (0.07, 0.10, 0.15, 1)
@@ -55,6 +57,9 @@ class DJMApp(App):
             multiline=False, size_hint_y=None, height=dp(44), padding=dp(10),
             background_color=PANEL, foreground_color=TEXT, hint_text_color=MUTED, cursor_color=ACCENT)
         self.root_box.add_widget(self.authorization)
+
+        self.profile = Spinner(text="PROFILE: AUTHORIZED", values=("PROFILE: AUTHORIZED", "PROFILE: NASA VDP", "PROFILE: .GO.ID", "PROFILE: .COM"), size_hint_y=None, height=dp(42), background_color=PANEL, color=TEXT)
+        self.root_box.add_widget(self.profile)
 
         nav = BoxLayout(size_hint_y=None, height=dp(42), spacing=dp(6))
         for label, callback in [("DASHBOARD", self.show_dashboard), ("RIWAYAT", self.show_history), ("PROYEK", self.show_projects), ("PROXY", self.show_proxy)]:
@@ -105,6 +110,12 @@ class DJMApp(App):
             self.popup("Data belum lengkap", "Masukkan target dan catatan izin yang valid.")
             return
         mode="lab" if self.mode.text.endswith("LAB LOKAL") else "public"
+        profile_map={"PROFILE: AUTHORIZED":"authorized","PROFILE: NASA VDP":"nasa-vdp","PROFILE: .GO.ID":"go-id","PROFILE: .COM":"com"}
+        try:
+            validate_scan_profile(target, profile_map[self.profile.text], note)
+        except Exception as exc:
+            self.popup("Profil / cakupan", str(exc))
+            return
         self.scan_btn.disabled=True; self.scan_btn.text="MEMERIKSA..."
         self.status.text="AUDIT BERJALAN"
         threading.Thread(target=self._scan_worker,args=(target,mode,note),daemon=True).start()
