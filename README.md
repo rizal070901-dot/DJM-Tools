@@ -134,3 +134,15 @@ APK akan dibuat di direktori `bin/`. Build pertama mengunduh Android SDK/NDK dan
 
 ### Mode hybrid
 Antarmuka, proyek, riwayat, dan database berjalan lokal. Audit terhadap target publik memerlukan koneksi jaringan. Lab bawaan hanya untuk localhost. Aplikasi tidak memerlukan API key cloud.
+
+
+## Profil Target: NASA VDP, .go.id, dan .com
+
+Aplikasi menyediakan pemilih profil:
+- `NASA VDP`: memeriksa nama host terhadap daftar domain yang tercantum pada kebijakan NASA, lalu **memblokir pemindaian otomatis**. Gunakan untuk alur dokumentasi dan riset manual yang sesuai kebijakan. NASA menyatakan pemindaian otomatis tanpa demonstrasi eksploitabilitas tidak diizinkan.
+- `.go.id`: menerima hostname berakhiran `.go.id`; gunakan hanya jika ada izin tertulis dari pemilik aset.
+- `.com`: menerima hostname berakhiran `.com`; gunakan hanya jika ada izin tertulis dari pemilik aset.
+- `AUTHORIZED`: profil umum untuk target spesifik yang secara eksplisit diotorisasi.
+
+Akhiran domain bukan bukti izin. Catatan izin di aplikasi adalah pencatatan mandiri, bukan verifikasi legal. Jangan memasukkan wildcard atau melakukan pemindaian massal terhadap seluruh domain dalam suatu TLD. Untuk NASA, ikuti kebijakan resmi:
+https://www.nasa.gov/vulnerability-disclosure-policy/
